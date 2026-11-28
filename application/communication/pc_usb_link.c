@@ -30,23 +30,27 @@ static uint32_t last_tx;
 static uint32_t last_log;
 
 /*
- * The attitude solver uses the board axes after BMI088_BOARD_INSTALL_SPIN_MATRIX:
- *   solver_x = raw_y, solver_y = -raw_x, solver_z = raw_z.
- * Convert the body frame of q back to the BMI088 package's original axes before
- * publishing it to the MiniPC.  R_solver_from_raw is a -90 deg rotation about Z,
- * therefore q_world_from_raw = q_world_from_solver * q_solver_from_raw.
+ * Publish q in the small-yaw mechanical FLU frame, matching the frame used by
+ * the yaw/pitch fields.  First restore the BMI088 raw package frame from the
+ * solver frame, then right-multiply by q_z(180 deg) = [0, 0, 0, 1] because the
+ * BMI088 raw frame and the small-yaw mechanical frame differ by 180 deg about Z.
+ * For q_raw = (w, x, y, z), q_gimbal = (-z, y, -x, w).
  */
-static void CopyBmi088RawQuaternion(float out[4], const float solver_q[4])
+static void CopyVisionGimbalQuaternion(float out[4], const float solver_q[4])
 {
     const float c = 0.70710678118654752440f;
     const float w = solver_q[0];
     const float x = solver_q[1];
     const float y = solver_q[2];
     const float z = solver_q[3];
-    out[0] = c * (w + z);
-    out[1] = c * (x - y);
-    out[2] = c * (x + y);
-    out[3] = c * (z - w);
+    const float raw_w = c * (w + z);
+    const float raw_x = c * (x - y);
+    const float raw_y = c * (x + y);
+    const float raw_z = c * (z - w);
+    out[0] = -raw_z;
+    out[1] = raw_y;
+    out[2] = -raw_x;
+    out[3] = raw_w;
 }
 
 void PcUsbReceiveISR(const uint8_t *bytes, uint32_t len)
@@ -188,7 +192,7 @@ void PcUsbTaskStep(void)
     mask = __get_PRIMASK();
     __disable_irq();
     const float *quaternion = get_INS_quat_point();
-    if (quaternion != NULL) CopyBmi088RawQuaternion(snapshot.q, quaternion);
+    if (quaternion != NULL) CopyVisionGimbalQuaternion(snapshot.q, quaternion);
     __set_PRIMASK(mask);
     if (!SpVisionEncodeState(&snapshot, tx)) return;
 

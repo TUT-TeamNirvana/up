@@ -307,7 +307,7 @@
 #define DOUBLE_YAW_HOME_SETTLE_MS        50U
 #define DOUBLE_YAW_HOME_TIMEOUT_MS       10000U
 #define DOUBLE_YAW_IMU_YAW_SIGN          1.0f
-/* MiniPC FLU与机械世界Yaw均为左转/逆时针正；仅用于mode 1/2误差映射。 */
+/* 实机标定：MiniPC主自瞄Yaw误差与小Yaw机械闭环同向；仅作用于mode 1/2。 */
 #define DOUBLE_YAW_VISION_YAW_SIGN       (1.0f)
 #define DOUBLE_YAW_GYRO_VARIANCE         0.00001f
 #define DOUBLE_YAW_BIAS_VARIANCE         0.000001f

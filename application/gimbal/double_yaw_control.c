@@ -464,7 +464,7 @@ static void PublishPcPose(void)
     if (!ReadVisionMechanicalAttitude(&vision_yaw, &vision_pitch)) return;
     SpGimbalState state = {
         .mode = VisionAuthorized() ? SP_VISION_AIM : SP_VISION_IDLE,
-        /* 与MiniPC把BMI088原始q经Z轴180度变到机械FLU后的欧拉角一致。 */
+        /* 与上行机械FLU四元数直接解算出的ZYX欧拉角一致。 */
         .yaw = vision_yaw,
         .yaw_vel = GetImuVelocity(AX_YAW),
         .pitch = vision_pitch,
