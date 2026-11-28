@@ -425,7 +425,7 @@ static void PublishPcPose(void)
             WrapAngle(double_yaw.feedback.heading + double_yaw.estimated_angle) :
             GetImuAngle(AX_YAW),
         .yaw_vel = GetImuVelocity(AX_YAW),
-        /* sp_vision约定低头为正；本工程IMU Pitch抬头为正。 */
+        /* solver_y=-BMI088 raw_x，取反后与BMI088原始Pitch物理轴同向。 */
         .pitch = -GetImuAngle(AX_PITCH),
         .pitch_vel = -GetImuVelocity(AX_PITCH),
         .bullet_speed = 24.0f,

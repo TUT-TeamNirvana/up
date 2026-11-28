@@ -495,7 +495,12 @@ static void imu_temp_control(fp32 temp)
   */
 const fp32 *get_INS_quat_point(void)
 {
-    return INS_quat;
+    /*
+     * The active attitude estimator is IMU_QuaternionEKF_Update(), whose
+     * result is stored in INS.q.  INS_quat is only initialized by the legacy
+     * AHRS initializer and is not updated in the running loop.
+     */
+    return INS.q;
 }
 
 /**

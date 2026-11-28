@@ -29,6 +29,26 @@ static uint8_t tx[SP_VISION_TX_BYTES];
 static uint32_t last_tx;
 static uint32_t last_log;
 
+/*
+ * The attitude solver uses the board axes after BMI088_BOARD_INSTALL_SPIN_MATRIX:
+ *   solver_x = raw_y, solver_y = -raw_x, solver_z = raw_z.
+ * Convert the body frame of q back to the BMI088 package's original axes before
+ * publishing it to the MiniPC.  R_solver_from_raw is a -90 deg rotation about Z,
+ * therefore q_world_from_raw = q_world_from_solver * q_solver_from_raw.
+ */
+static void CopyBmi088RawQuaternion(float out[4], const float solver_q[4])
+{
+    const float c = 0.70710678118654752440f;
+    const float w = solver_q[0];
+    const float x = solver_q[1];
+    const float y = solver_q[2];
+    const float z = solver_q[3];
+    out[0] = c * (w + z);
+    out[1] = c * (x - y);
+    out[2] = c * (x + y);
+    out[3] = c * (z - w);
+}
+
 void PcUsbReceiveISR(const uint8_t *bytes, uint32_t len)
 {
     if (!ready || bytes == NULL || reset_requested) return;
@@ -168,7 +188,7 @@ void PcUsbTaskStep(void)
     mask = __get_PRIMASK();
     __disable_irq();
     const float *quaternion = get_INS_quat_point();
-    if (quaternion != NULL) memcpy(snapshot.q, quaternion, sizeof(snapshot.q));
+    if (quaternion != NULL) CopyBmi088RawQuaternion(snapshot.q, quaternion);
     __set_PRIMASK(mask);
     if (!SpVisionEncodeState(&snapshot, tx)) return;
 

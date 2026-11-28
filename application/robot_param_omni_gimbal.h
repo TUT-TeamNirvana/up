@@ -30,7 +30,7 @@
 #define PC_AIM_ENABLE 0                                  // 双Yaw直接使用目标XYZ平面解算
 #endif
 #define MECHANICAL_ARM_TYPE MECHANICAL_ARM_NONE  //选择机械臂类型
-#define __GYRO_BIAS_YAW 0.003096855f             //陀螺仪yaw零飘，单位rad/s(需实测标定)
+#define __GYRO_BIAS_YAW 0.0f                     // 开机imu_calibrate_gyro()已校准零飘，此处不再叠加固定偏置
 
 /*-------------------- Chassis --------------------*/
 //physical parameters ---------------------
