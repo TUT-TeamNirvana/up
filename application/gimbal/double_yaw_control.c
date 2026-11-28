@@ -180,6 +180,47 @@ static float Clamp(float value, float minimum, float maximum)
     return value;
 }
 
+#if PC_LINK_ENABLE
+/*
+ * Return the attitude of the small-yaw mechanical FLU frame in the same
+ * gravity/world frame used by INS.q.
+ *
+ * Fixed body-frame chain:
+ *   BMI088 raw B -> INS solver I: R_I_B = Rz(-90 deg)
+ *   small-yaw M -> BMI088 raw B: R_B_M = Rz(180 deg)
+ * hence R_I_M = R_I_B * R_B_M = Rz(+90 deg).
+ *
+ * INS.q is q_W_I, so q_W_M = q_W_I * q_I_M, where
+ * q_I_M = [sqrt(1/2), 0, 0, sqrt(1/2)].  ZYX pitch is positive
+ * downwards in the FLU convention used by the MiniPC protocol.
+ */
+static bool ReadVisionMechanicalAttitude(float *yaw, float *pitch)
+{
+    if (yaw == NULL || pitch == NULL) return false;
+    const fp32 *solver_q = get_INS_quat_point();
+    if (solver_q == NULL) return false;
+
+    const float c = 0.70710678118654752440f;
+    const float w = c * (solver_q[0] - solver_q[3]);
+    const float x = c * (solver_q[1] + solver_q[2]);
+    const float y = c * (solver_q[2] - solver_q[1]);
+    const float z = c * (solver_q[0] + solver_q[3]);
+    const float norm2 = w * w + x * x + y * y + z * z;
+    if (!isfinite(norm2) || norm2 < 0.25f || norm2 > 2.25f) return false;
+
+    const float inv_norm = 1.0f / sqrtf(norm2);
+    const float nw = w * inv_norm;
+    const float nx = x * inv_norm;
+    const float ny = y * inv_norm;
+    const float nz = z * inv_norm;
+    const float sin_pitch = Clamp(2.0f * (nw * ny - nz * nx), -1.0f, 1.0f);
+    *yaw = atan2f(2.0f * (nw * nz + nx * ny),
+                  1.0f - 2.0f * (ny * ny + nz * nz));
+    *pitch = asinf(sin_pitch);
+    return isfinite(*yaw) && isfinite(*pitch);
+}
+#endif
+
 static float RemoteAxis(uint8_t channel)
 {
     float value = (float)double_yaw.rc.rc.ch[channel];
@@ -419,15 +460,16 @@ static void PublishPcPose(void)
 {
     const fp32 *quaternion = get_INS_quat_point();
     if (quaternion == NULL) return;
+    float vision_yaw, vision_pitch;
+    if (!ReadVisionMechanicalAttitude(&vision_yaw, &vision_pitch)) return;
     SpGimbalState state = {
         .mode = VisionAuthorized() ? SP_VISION_AIM : SP_VISION_IDLE,
-        .yaw = double_yaw.feedback.seen ?
-            WrapAngle(double_yaw.feedback.heading + double_yaw.estimated_angle) :
-            GetImuAngle(AX_YAW),
+        /* 与MiniPC把BMI088原始q经Z轴180度变到机械FLU后的欧拉角一致。 */
+        .yaw = vision_yaw,
         .yaw_vel = GetImuVelocity(AX_YAW),
-        /* solver_y=-BMI088 raw_x，取反后与BMI088原始Pitch物理轴同向。 */
-        .pitch = -GetImuAngle(AX_PITCH),
-        .pitch_vel = -GetImuVelocity(AX_PITCH),
+        .pitch = vision_pitch,
+        /* v_M = Rz(-90 deg) * v_I，因此机械Pitch角速度为-solver_x。 */
+        .pitch_vel = -GetImuVelocity(AX_X),
         .bullet_speed = 24.0f,
     };
     memcpy(state.q, quaternion, sizeof(state.q));
@@ -444,15 +486,26 @@ static bool ApplyVisionCommand(void)
         !double_yaw.feedback.seen) return false;
     const SpVisionCommand *command = &double_yaw.pc.command;
     if (command->mode == SP_VISION_AIM || command->mode == SP_VISION_AIM_FIRE) {
-        /* MiniPC与内部世界Yaw正方向相反；绝对目标和速度前馈必须同步转换。 */
-        AllocateTargets(DOUBLE_YAW_VISION_YAW_SIGN * command->yaw);
+        float current_vision_yaw, current_vision_pitch;
+        if (!ReadVisionMechanicalAttitude(&current_vision_yaw,
+                                          &current_vision_pitch)) return false;
+        const float current_mechanical_yaw = WrapAngle(
+            double_yaw.feedback.heading + double_yaw.estimated_angle);
+        /*
+         * MiniPC的绝对Yaw基于上板INS世界零点，而大小Yaw机械闭环使用下板
+         * 世界零点。只传递同帧相对误差，再叠加当前机械航向，避免两套世界
+         * 零点不同导致一看到目标就按固定偏角甩开。
+         */
+        const float vision_yaw_error = WrapAngle(
+            command->yaw - current_vision_yaw);
+        AllocateTargets(WrapAngle(current_mechanical_yaw +
+            DOUBLE_YAW_VISION_YAW_SIGN * vision_yaw_error));
         double_yaw.speed_feedforward =
             DOUBLE_YAW_VISION_YAW_SIGN * command->yaw_vel -
             double_yaw.feedback.platform_rate;
-        const float current_world_pitch = -GetImuAngle(AX_PITCH);
         const float current_joint = LingzuPitchJointPosition();
         double_yaw.pitch_target_joint = Clamp(
-            current_joint - (command->pitch - current_world_pitch),
+            current_joint - (command->pitch - current_vision_pitch),
             GIMBAL_LOWER_LIMIT_PITCH, GIMBAL_UPPER_LIMIT_PITCH);
         double_yaw.search_latched = false;
     } else if (command->mode == SP_VISION_SEARCH) {
