@@ -258,14 +258,14 @@ void MX_FREERTOS_Init(void) {
     // USB 通信任务：USB CDC 虚拟串口收发，承载 PC 端数据链路
     /* 视觉解算含有界弹道迭代；仅启用新链路时扩栈，单位为word。 */
 #if PC_LINK_ENABLE
-    osThreadDef(USB_Task, usb_task, osPriorityNormal, 0, 768);
+    osThreadDef(USB_Task, usb_task, osPriorityRealtime, 0, 768);
 #elif MOTOR_TEST_MODE == MOTOR_TEST_DM_J4310_NATIVE_SPEED || \
       GIMBAL_POSITION_HOLD_TEST_ENABLE || PITCH_LIMIT_TEST_ENABLE || \
       (__DEVELOP && DEVELOP_TEST_MODE == DEVELOP_TEST_SUPCAP)
     /* FireWater的snprintf调用链需要更多栈空间，512 word = 2 KiB。 */
-    osThreadDef(USB_Task, usb_task, osPriorityNormal, 0, 512);
+    osThreadDef(USB_Task, usb_task, osPriorityRealtime, 0, 512);
 #else
-    osThreadDef(USB_Task, usb_task, osPriorityNormal, 0, 128);
+    osThreadDef(USB_Task, usb_task, osPriorityRealtime, 0, 128);
 #endif
     usb_task_handle = osThreadCreate(osThread(USB_Task), NULL);
 

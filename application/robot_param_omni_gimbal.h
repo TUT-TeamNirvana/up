@@ -307,6 +307,8 @@
 #define DOUBLE_YAW_HOME_SETTLE_MS        50U
 #define DOUBLE_YAW_HOME_TIMEOUT_MS       10000U
 #define DOUBLE_YAW_IMU_YAW_SIGN          1.0f
+/* MiniPC主自瞄Yaw坐标与云台内部世界Yaw正方向相反；仅转换mode 1/2。 */
+#define DOUBLE_YAW_VISION_YAW_SIGN       (-1.0f)
 #define DOUBLE_YAW_GYRO_VARIANCE         0.00001f
 #define DOUBLE_YAW_BIAS_VARIANCE         0.000001f
 #define DOUBLE_YAW_ENCODER_VARIANCE      0.000004f

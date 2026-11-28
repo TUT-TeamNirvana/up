@@ -444,8 +444,10 @@ static bool ApplyVisionCommand(void)
         !double_yaw.feedback.seen) return false;
     const SpVisionCommand *command = &double_yaw.pc.command;
     if (command->mode == SP_VISION_AIM || command->mode == SP_VISION_AIM_FIRE) {
-        AllocateTargets(command->yaw);
-        double_yaw.speed_feedforward = command->yaw_vel -
+        /* MiniPC与内部世界Yaw正方向相反；绝对目标和速度前馈必须同步转换。 */
+        AllocateTargets(DOUBLE_YAW_VISION_YAW_SIGN * command->yaw);
+        double_yaw.speed_feedforward =
+            DOUBLE_YAW_VISION_YAW_SIGN * command->yaw_vel -
             double_yaw.feedback.platform_rate;
         const float current_world_pitch = -GetImuAngle(AX_PITCH);
         const float current_joint = LingzuPitchJointPosition();
