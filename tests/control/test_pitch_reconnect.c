@@ -77,7 +77,12 @@ int main(void)
     assert(fabsf(LingzuPitchJointPosition()) <= 0.025f && last_kp > 0.0f);
     simulate_drive = false;
     for (unsigned i = 0; i < 20U; ++i) Step();
+#if PITCH_OFFLINE_PROTECTION_ENABLE
     assert(!LingzuPitchOnline() && last_kp == 0.0f);
+#else
+    /* 联调配置关闭运行期反馈超时保护，继续使用最后一次有效反馈控制。 */
+    assert(LingzuPitchOnline() && last_kp > 0.0f && state == RUNNING);
+#endif
     const unsigned enabled_before = enable_frames;
     for (unsigned i = 0; i < 200U; ++i) Step();
     assert(enable_frames == enabled_before);

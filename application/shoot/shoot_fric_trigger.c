@@ -305,15 +305,17 @@ void ShootSetMode(void)
     ShootTestApplyFrictionMode();
     return;
 #else
-    if (SHOOT.rc == NULL) {
+    if (VISION_REMOTE_INTERLOCK_ENABLE && SHOOT.rc == NULL) {
         ShootEnable(false);
         return;
     }
 
-    const uint8_t shoot_switch = SHOOT.rc->rc.s[SHOOT_MODE_CHANNEL];
-    const bool mouse_left = SHOOT.rc->mouse.press_l != 0;
+    const uint8_t shoot_switch = SHOOT.rc != NULL ?
+        SHOOT.rc->rc.s[SHOOT_MODE_CHANNEL] : RC_SW_DOWN;
+    const bool mouse_left = VISION_REMOTE_INTERLOCK_ENABLE && SHOOT.rc != NULL &&
+        SHOOT.rc->mouse.press_l != 0;
 
-    if (switch_is_mid(shoot_switch)) {
+    if (!VISION_REMOTE_INTERLOCK_ENABLE || switch_is_mid(shoot_switch)) {
         ShootEnable(true);
         ShootArm(true);
 
@@ -337,8 +339,9 @@ void ShootSetMode(void)
 #else
         visual_fire = GetScCmdFire();
 #endif
-        const bool auto_continuous =
-            SHOOT.rc->mouse.press_r && visual_fire;
+        const bool auto_continuous = visual_fire &&
+            (!VISION_REMOTE_INTERLOCK_ENABLE ||
+             (SHOOT.rc != NULL && SHOOT.rc->mouse.press_r));
         ShootRequestContinuous(manual_continuous || auto_continuous);
     } else {
         /* 左拨杆只有中档使能发射机构；下档明确失能，上档保留并安全失能。 */
@@ -398,9 +401,9 @@ void ShootHandleException(void)
     const bool motors_online = !SHOOT.fric_motor[0].offline
                                && !SHOOT.fric_motor[1].offline
                                && !SHOOT.trigger_motor.offline;
-    const bool rc_online = !toe_is_error(DBUS_TOE);
-    const bool safety_released = SHOOT.rc != NULL &&
-        switch_is_mid(SHOOT.rc->rc.s[SHOOT_MODE_CHANNEL]);
+    const bool remote_interlock_ok = !VISION_REMOTE_INTERLOCK_ENABLE ||
+        (!toe_is_error(DBUS_TOE) && SHOOT.rc != NULL &&
+         switch_is_mid(SHOOT.rc->rc.s[SHOOT_MODE_CHANNEL]));
 
     BoardRefereeState_t referee = {0};
     SHOOT.runtime.referee_online = BoardLinkGetRefereeState(&referee);
@@ -415,7 +418,7 @@ void ShootHandleException(void)
         (SHOOT.runtime.referee_online && SHOOT.runtime.heat_limit > 0U &&
          (uint32_t)SHOOT.runtime.heat + SHOOT_HEAT_REMAIN_VALUE <= SHOOT.runtime.heat_limit);
 
-    if (!rc_online || !safety_released || !motors_online || !BoardLinkPeerOnline()) {
+    if (!remote_interlock_ok || !motors_online || !BoardLinkPeerOnline()) {
         ShootEnable(false);
     } else if (!SHOOT.runtime.heat_allowed) {
         ShootStop();

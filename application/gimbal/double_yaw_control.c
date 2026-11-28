@@ -342,9 +342,14 @@ void GimbalObserver(void)
 #if PC_LINK_ENABLE
 static bool VisionAuthorized(void)
 {
+#if VISION_REMOTE_INTERLOCK_ENABLE
     return double_yaw.rc_online &&
         switch_is_mid(double_yaw.rc.rc.s[RC_SW_LEFT]) &&
         double_yaw.rc.mouse.press_r != 0U;
+#else
+    /* 临时视觉联调：合法且未超时的MiniPC指令无需遥控器授权。 */
+    return true;
+#endif
 }
 #endif
 
@@ -476,7 +481,9 @@ static bool ApplyVisionCommand(void)
 static void UpdateHome(void)
 {
     const bool board_ok = double_yaw.status.seen;
-    const bool enabled = double_yaw.rc_online && !double_yaw.motor.offline &&
+    const bool enabled =
+        (!VISION_REMOTE_INTERLOCK_ENABLE || double_yaw.rc_online) &&
+        !double_yaw.motor.offline &&
         double_yaw.timing_ok &&
         (!DOUBLE_YAW_REQUIRE_PEER || board_ok);
 
@@ -596,7 +603,9 @@ void GimbalReference(void)
         double_yaw.active = false;
         return;
     }
-    double_yaw.active = double_yaw.rc_online && !double_yaw.motor.offline &&
+    double_yaw.active =
+        (!VISION_REMOTE_INTERLOCK_ENABLE || double_yaw.rc_online) &&
+        !double_yaw.motor.offline &&
         double_yaw.timing_ok &&
         (!DOUBLE_YAW_REQUIRE_PEER ||
          (board_ok && double_yaw.feedback.seen &&

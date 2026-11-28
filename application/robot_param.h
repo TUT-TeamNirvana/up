@@ -140,4 +140,14 @@
 #define REFEREE_POWER_LIMIT_ENABLE 1
 #endif
 
+/* 视觉控制默认保留遥控器三重联锁；上板联调配置可显式关闭。 */
+#ifndef VISION_REMOTE_INTERLOCK_ENABLE
+#define VISION_REMOTE_INTERLOCK_ENABLE 1
+#endif
+
+/* Pitch 默认在反馈超时后停机重连；上板联调配置可显式关闭。 */
+#ifndef PITCH_OFFLINE_PROTECTION_ENABLE
+#define PITCH_OFFLINE_PROTECTION_ENABLE 1
+#endif
+
 #endif /* ROBOT_PARAM_H */

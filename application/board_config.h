@@ -9,7 +9,7 @@
 
 /* 本板当前扮演的角色：默认底盘下板，可由 CMake 或编译器宏覆盖，也可直接在此处修改 */
 #ifndef ROBOT_BOARD_ROLE
-#define ROBOT_BOARD_ROLE BOARD_ROLE_CHASSIS
+#define ROBOT_BOARD_ROLE BOARD_ROLE_GIMBAL
 #endif
 
 #if (ROBOT_BOARD_ROLE == BOARD_ROLE_CHASSIS)

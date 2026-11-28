@@ -285,7 +285,8 @@ bool LingzuPitchOnline(void)
     const uint32_t mask = __get_PRIMASK();
     __disable_irq();
     const bool online = replies.feedback_count && replies.faults == 0U &&
-        (uint32_t)(HAL_GetTick() - replies.last_feedback) < FEEDBACK_TIMEOUT_MS;
+        (!PITCH_OFFLINE_PROTECTION_ENABLE ||
+         (uint32_t)(HAL_GetTick() - replies.last_feedback) < FEEDBACK_TIMEOUT_MS);
     __set_PRIMASK(mask);
     return online;
 }
@@ -438,7 +439,9 @@ void LingzuPitchStep(bool online, bool control_allowed, int16_t stick)
     const bool neutral = stick >= -STICK_DEADBAND && stick <= STICK_DEADBAND;
     const bool enabled = online && control_allowed;
     const bool bus_off = (get_hcan(&motor)->Instance->ESR & CAN_ESR_BOFF) != 0U;
-    motor.offline = !fresh;
+    /* 关闭掉线保护时，至少成功接收过一帧后保持在线状态；fresh仍用于诊断。 */
+    motor.offline = !reply.feedback_count ||
+        (PITCH_OFFLINE_PROTECTION_ENABLE && !fresh);
     if (fresh) {
         pitch_position = DecodeCenteredFeedback(reply.angle_raw, LINGZU_POSITION_LIMIT);
         pitch_position_seen = true;
@@ -503,7 +506,8 @@ void LingzuPitchStep(bool online, bool control_allowed, int16_t stick)
             failed_status = HAL_TIMEOUT;
             StopUntilRearmed(now, "enable feedback not confirmed");
         }
-    } else if (!fresh || reply.motor_state != RUN_MODE) {
+    } else if ((PITCH_OFFLINE_PROTECTION_ENABLE && !fresh) ||
+               reply.motor_state != RUN_MODE) {
         StopUntilRearmed(now, "running feedback lost or drive stopped");
     } else {
         RunMotor(&reply, now);
