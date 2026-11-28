@@ -271,7 +271,6 @@ static HAL_StatusTypeDef failed_status;
 static float pitch_position;
 static float pitch_joint_target;
 static bool pitch_position_seen, board_link_online;
-static bool startup_arm_allowed = true;
 static bool startup_retry_pending, neutral_timing, home_settling, home_reached;
 static uint32_t startup_retry_since, neutral_since, last_stop, last_status;
 static uint32_t last_handshake, enable_sent_at, previous_feedback, last_control;
@@ -341,13 +340,9 @@ static void Stop(uint32_t now, const char *fault)
 static void StopUntilRearmed(uint32_t now, const char *reason)
 {
     Stop(now, NULL);
-    if (startup_arm_allowed) {
-        startup_retry_pending = true;
-        startup_retry_since = now;
-        LOGWARNING("EL05 %s; motion startup retry in %u ms", reason, (unsigned)STARTUP_RETRY_MS);
-    } else {
-        LOGWARNING("EL05 %s; leave and re-enter a pitch control mode", reason);
-    }
+    startup_retry_pending = true;
+    startup_retry_since = now;
+    LOGWARNING("EL05 %s; motion rearm retry in %u ms", reason, (unsigned)STARTUP_RETRY_MS);
 }
 static void BeginArming(uint32_t now)
 {
@@ -463,7 +458,7 @@ void LingzuPitchStep(bool online, bool control_allowed, int16_t stick)
         if (state == LOCKED) return;
         if (!online) { state = WAIT_NEUTRAL; neutral_timing = false; }
         else if (!enabled) { state = WAIT_ARM; neutral_timing = false; }
-        else if (!board_link_online || (!startup_arm_allowed && state != WAIT_ARM) || !neutral || bus_off ||
+        else if (!board_link_online || !neutral || bus_off ||
                  (fresh && reply.faults) ||
                  (startup_retry_pending && (uint32_t)(now - startup_retry_since) < STARTUP_RETRY_MS)) {
             neutral_timing = false;
@@ -494,7 +489,6 @@ void LingzuPitchStep(bool online, bool control_allowed, int16_t stick)
     } else if (state == WAIT_RUNNING) {
         (void)ZeroOutput();
         if (fresh && reply.feedback_count != previous_feedback && reply.motor_state == RUN_MODE) {
-            startup_arm_allowed = false;
             state = RUNNING;
             motor.set.pos = pitch_position;
             last_control = last_motion_queued = home_started_at = now;
@@ -522,7 +516,6 @@ void LingzuPitchInit(void)
     pitch_joint_target = 0.0f;
     state = failed_phase = WAIT_NEUTRAL;
     failed_status = HAL_OK;
-    startup_arm_allowed = true;
     startup_retry_pending = neutral_timing = false;
     pitch_position_seen = home_settling = home_reached = board_link_online = false;
     pitch_position = 0.0f;

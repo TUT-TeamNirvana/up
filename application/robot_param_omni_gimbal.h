@@ -25,7 +25,7 @@
 #define PC_LINK_ENABLE 1                                 // RK3588 sp_vision_25：43B上行/37B下行USB CDC链路
 #endif
 #define VISION_REMOTE_INTERLOCK_ENABLE 0                 // 临时联调：视觉模式2不检查遥控在线/左拨杆中位/鼠标右键
-#define PITCH_OFFLINE_PROTECTION_ENABLE 0                // 临时联调：Pitch运行后反馈超时不触发停机重连
+#define PITCH_OFFLINE_PROTECTION_ENABLE 1                // Pitch运行后反馈超时触发停机并自动重新使能
 #ifndef PC_AIM_ENABLE
 #define PC_AIM_ENABLE 0                                  // 双Yaw直接使用目标XYZ平面解算
 #endif
