@@ -456,6 +456,12 @@ void usb_task(void const * argument)
     }
 #endif
 
+#if ROBOT_BOARD_ROLE == BOARD_ROLE_GIMBAL
+    /* 上板关闭MiniPC后不回退到下板旧上位机协议，保持USB未初始化。 */
+    while (1) {
+        vTaskDelay(USB_TASK_CONTROL_TIME);
+    }
+#else
     MX_USB_DEVICE_Init();
 
     vTaskDelay(10);  //等待USB设备初始化完成
@@ -484,6 +490,7 @@ void usb_task(void const * argument)
         usb_high_water = uxTaskGetStackHighWaterMark(NULL);
 #endif
     }
+#endif
 }
 
 /*******************************************************************************/
