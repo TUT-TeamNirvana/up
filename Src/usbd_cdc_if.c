@@ -172,8 +172,6 @@ static int8_t CDC_DeInit_FS(void)
   /* USER CODE BEGIN 4 */
 #if PC_LINK_ENABLE
   PcUsbDisconnectISR();
-#elif ROBOT_BOARD_ROLE == BOARD_ROLE_GIMBAL
-  VisionMonitorDisconnectISR();
 #endif
   return (USBD_OK);
   /* USER CODE END 4 */
@@ -229,10 +227,10 @@ static int8_t CDC_Control_FS(uint8_t cmd, uint8_t* pbuf, uint16_t length)
   /* 6      | bDataBits  |   1   | Number Data bits (5, 6, 7, 8 or 16).          */
   /*******************************************************************************/
     case CDC_SET_LINE_CODING:
-#if ROBOT_BOARD_ROLE == BOARD_ROLE_GIMBAL && !PC_LINK_ENABLE
+#if PC_LINK_ENABLE
     if (length >= 7U) {
-      VisionMonitorLineCodingISR((uint32_t)pbuf[0] | ((uint32_t)pbuf[1] << 8) |
-                                ((uint32_t)pbuf[2] << 16) | ((uint32_t)pbuf[3] << 24));
+      PcUsbLineCodingISR((uint32_t)pbuf[0] | ((uint32_t)pbuf[1] << 8) |
+                         ((uint32_t)pbuf[2] << 16) | ((uint32_t)pbuf[3] << 24));
     }
 #endif
     break;
@@ -276,13 +274,12 @@ static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
   /* USER CODE BEGIN 6 */
 #if PC_LINK_ENABLE
   PcUsbReceiveISR(Buf, *Len);
-#elif ROBOT_BOARD_ROLE == BOARD_ROLE_GIMBAL
-  VisionMonitorReceiveISR(Buf, *Len);
 #endif
-  const uint8_t set_result = USBD_CDC_SetRxBuffer(&hUsbDeviceFS, &Buf[0]);
+  /* Always re-arm the OUT endpoint with the persistent Cube USB buffer. */
+  const uint8_t set_result = USBD_CDC_SetRxBuffer(&hUsbDeviceFS, UserRxBufferFS);
   const uint8_t receive_result = USBD_CDC_ReceivePacket(&hUsbDeviceFS);
-#if ROBOT_BOARD_ROLE == BOARD_ROLE_GIMBAL && !PC_LINK_ENABLE
-  if (set_result != USBD_OK || receive_result != USBD_OK) VisionMonitorRearmErrorISR();
+#if PC_LINK_ENABLE
+  if (set_result != USBD_OK || receive_result != USBD_OK) PcUsbRearmErrorISR();
 #else
   (void)set_result;
   (void)receive_result;

@@ -12,6 +12,9 @@
 #include "shoot.h"
 #include "shoot_test.h"
 #include "supervisory_computer_cmd.h"
+#if PC_LINK_ENABLE
+#include "pc_usb_link.h"
+#endif
 #include "user_lib.h"
 
 #define SHOOT_SINGLE_HOLD_TIME_MS 180U
@@ -325,8 +328,17 @@ void ShootSetMode(void)
 
         const bool manual_continuous =
             mouse_left && SHOOT.runtime.mouse_hold_time >= SHOOT_SINGLE_HOLD_TIME_MS;
+        bool visual_fire = false;
+#if PC_LINK_ENABLE
+        PcUsbSnapshot vision = {0};
+        PcUsbRead(&vision);
+        visual_fire = vision.command_valid &&
+            vision.command.mode == SP_VISION_AIM_FIRE;
+#else
+        visual_fire = GetScCmdFire();
+#endif
         const bool auto_continuous =
-            SHOOT.rc->mouse.press_r && GetScCmdFire();
+            SHOOT.rc->mouse.press_r && visual_fire;
         ShootRequestContinuous(manual_continuous || auto_continuous);
     } else {
         /* 左拨杆只有中档使能发射机构；下档明确失能，上档保留并安全失能。 */

@@ -22,7 +22,7 @@
 #define SHOOT_TYPE SHOOT_FRIC_TRIGGER                    // 双摩擦轮 + 拨弹盘
 #define CONTROL_TYPE GIMBAL_ONLY                         // 仅控制云台侧设备
 #ifndef PC_LINK_ENABLE
-#define PC_LINK_ENABLE 0                                 // 暂时关闭MiniPC USB接收，仅保留遥控器链路
+#define PC_LINK_ENABLE 1                                 // RK3588 sp_vision_25：43B上行/37B下行USB CDC链路
 #endif
 #ifndef PC_AIM_ENABLE
 #define PC_AIM_ENABLE 0                                  // 双Yaw直接使用目标XYZ平面解算

@@ -25,21 +25,21 @@ if ($LASTEXITCODE -ne 0) { throw 'Big yaw reconnect harness compile failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Big yaw reconnect tests failed' }
 $upperExe = Join-Path $outputDir 'upper-reconnect.exe'
 & $Compiler -std=c11 -O2 -fwhole-program -ffunction-sections -fdata-sections '-Wl,--gc-sections' `
-    -Wall -Wextra -Werror -DROBOT_BOARD_ROLE=1 @includes `
+    -Wall -Wextra -Werror -DROBOT_BOARD_ROLE=1 -DPC_LINK_ENABLE=0 @includes `
     (Join-Path $PSScriptRoot 'test_upper_reconnect.c') -lm -o $upperExe
 if ($LASTEXITCODE -ne 0) { throw 'Upper reconnect harness compile failed' }
 & $upperExe
 if ($LASTEXITCODE -ne 0) { throw 'Upper reconnect tests failed' }
 $pitchExe = Join-Path $outputDir 'pitch-reconnect.exe'
 & $Compiler -std=c11 -O2 -fwhole-program -ffunction-sections -fdata-sections '-Wl,--gc-sections' `
-    -Wall -Wextra -Werror -DROBOT_BOARD_ROLE=1 @includes `
+    -Wall -Wextra -Werror -DROBOT_BOARD_ROLE=1 -DPC_LINK_ENABLE=0 @includes `
     (Join-Path $PSScriptRoot 'test_pitch_reconnect.c') -lm -o $pitchExe
 if ($LASTEXITCODE -ne 0) { throw 'Pitch reconnect harness compile failed' }
 & $pitchExe
 if ($LASTEXITCODE -ne 0) { throw 'Pitch reconnect tests failed' }
 $shootExe = Join-Path $outputDir 'shoot-link.exe'
 & $Compiler -std=c11 -O2 -fwhole-program -ffunction-sections -fdata-sections '-Wl,--gc-sections' `
-    -Wall -Wextra -Werror -DROBOT_BOARD_ROLE=1 @includes `
+    -Wall -Wextra -Werror -DROBOT_BOARD_ROLE=1 -DPC_LINK_ENABLE=0 @includes `
     (Join-Path $PSScriptRoot 'test_shoot_link.c') -lm -o $shootExe
 if ($LASTEXITCODE -ne 0) { throw 'Shooter link harness compile failed' }
 & $shootExe

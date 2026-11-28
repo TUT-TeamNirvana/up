@@ -44,6 +44,7 @@ HAL_StatusTypeDef LingzuStop(Motor_s *p_motor, bool clear_fault);
 void LingzuPitchSetLinkOnline(bool online);
 bool LingzuPitchOnline(void);
 void LingzuPitchInit(void);
+void LingzuPitchSetJointTarget(float target_rad);
 void LingzuPitchStep(bool online, bool control_allowed, int16_t stick);
 float LingzuPitchJointPosition(void);
 float LingzuPitchMotorPosition(void);

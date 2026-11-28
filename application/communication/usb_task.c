@@ -462,13 +462,9 @@ void usb_task(void const * argument)
     UsbInit();
 
     while (1) {
-#if ROBOT_BOARD_ROLE == BOARD_ROLE_GIMBAL && !PC_LINK_ENABLE
-        if (!VisionMonitorStep()) UsbSendData();
-#else
         UsbSendData();
 #if !PC_LINK_ENABLE
         UsbReceiveData();
-#endif
 #endif
         GetCmdData();
         GetVirtualRcCtrlData();

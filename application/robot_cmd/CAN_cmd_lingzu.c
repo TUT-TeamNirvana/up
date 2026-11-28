@@ -269,6 +269,7 @@ static Motor_s motor;
 static PitchState state, failed_phase;
 static HAL_StatusTypeDef failed_status;
 static float pitch_position;
+static float pitch_joint_target;
 static bool pitch_position_seen, board_link_online;
 static bool startup_arm_allowed = true;
 static bool startup_retry_pending, neutral_timing, home_settling, home_reached;
@@ -313,6 +314,13 @@ float LingzuPitchMotorPosition(void) { return pitch_position; }
 float LingzuPitchJointPosition(void)
 {
     return pitch_position_seen ? motor.direction * RelativeToZero(pitch_position) : 0.0f;
+}
+void LingzuPitchSetJointTarget(float target_rad)
+{
+    if (!isfinite(target_rad)) return;
+    if (target_rad > GIMBAL_UPPER_LIMIT_PITCH) target_rad = GIMBAL_UPPER_LIMIT_PITCH;
+    if (target_rad < GIMBAL_LOWER_LIMIT_PITCH) target_rad = GIMBAL_LOWER_LIMIT_PITCH;
+    pitch_joint_target = target_rad;
 }
 static HAL_StatusTypeDef ZeroOutput(void)
 {
@@ -390,13 +398,14 @@ static void RunMotor(const PitchReply *reply, uint32_t now)
         StopUntilRearmed(now, "control cycle timed out");
         return;
     }
-    const float error = RelativeToZero(pitch_position);
+    const float joint_position = motor.direction * RelativeToZero(pitch_position);
     const float velocity = DecodeCenteredFeedback(reply->velocity_raw, LINGZU_FEEDBACK_SPEED_LIMIT);
-    if (fabsf(error) <= HOME_POSITION_TOLERANCE_RAD && fabsf(velocity) <= HOME_STOPPED_SPEED_RAD_S) {
+    if (fabsf(joint_position) <= HOME_POSITION_TOLERANCE_RAD && fabsf(velocity) <= HOME_STOPPED_SPEED_RAD_S) {
         if (!home_settling) { home_settling = true; home_settled_at = now; }
         if (!home_reached && (uint32_t)(now - home_settled_at) >= HOME_SETTLE_MS) {
             home_reached = true;
-            LOGINFO("EL05 calibrated zero reached: error=%d mrad", (int)(error * 1000.0f));
+            LOGINFO("EL05 calibrated zero reached: error=%d mrad",
+                (int)(joint_position * 1000.0f));
         }
     } else home_settling = false;
     if (!home_reached && (uint32_t)(now - home_started_at) >= HOME_TIMEOUT_MS) {
@@ -404,7 +413,8 @@ static void RunMotor(const PitchReply *reply, uint32_t now)
         return;
     }
     /* Nearest equivalent calibrated zero; ramp from the confirmed actual position. */
-    const float target = pitch_position - error;
+    const float target = pitch_position + motor.direction *
+        (pitch_joint_target - joint_position);
     const float max_step = HOME_MAX_SPEED_RAD_S * (float)elapsed * 0.001f;
     const float delta = target - motor.set.pos;
     const float next = motor.set.pos + fmaxf(-max_step, fminf(max_step, delta));
@@ -505,6 +515,7 @@ void LingzuPitchInit(void)
         GIMBAL_DIRECT_PITCH_MOTOR_TYPE, GIMBAL_DIRECT_PITCH_DIRECTION,
         GIMBAL_DIRECT_PITCH_REDUCTION_RATIO, LINGZU_MODE_MOTION);
     replies = (PitchReply){0};
+    pitch_joint_target = 0.0f;
     state = failed_phase = WAIT_NEUTRAL;
     failed_status = HAL_OK;
     startup_arm_allowed = true;

@@ -25,6 +25,7 @@
 #include "motor.h"
 #if PC_LINK_ENABLE
 #include "pc_usb_link.h"
+extern const fp32 *get_INS_quat_point(void);
 #endif
 #include "pid.h"
 #include "remote_control.h"
@@ -136,9 +137,17 @@ typedef struct {
     float big_target;
     bool command_valid;
     BoardNavigation_t navigation;
+#if PC_LINK_ENABLE
+    uint8_t last_visual_mode;
+    float last_search_relative;
+    bool search_latched;
+    float pitch_target_joint;
+#endif
 } DoubleYawControl_t;
 
 static DoubleYawControl_t double_yaw;
+
+static void AllocateTargets(float target_heading);
 
 _Static_assert(DOUBLE_YAW_SMALL_ID >= 1U && DOUBLE_YAW_SMALL_ID <= 7U,
                "Double yaw GM6020 ID must be 1..7");
@@ -331,20 +340,11 @@ void GimbalObserver(void)
 }
 
 #if PC_LINK_ENABLE
-/* MiniPC链路重新启用时保留原目标解算入口。 */
-static bool TargetHeadingFromPc(float *heading)
+static bool VisionAuthorized(void)
 {
-    if (heading == NULL || !double_yaw.pc.target_valid ||
-        !double_yaw.feedback.seen) return false;
-
-    const float x = double_yaw.pc.target.x + DOUBLE_YAW_PC_OFFSET_X_M;
-    const float y = double_yaw.pc.target.y + DOUBLE_YAW_PC_OFFSET_Y_M;
-    if (!isfinite(x) || !isfinite(y) || hypotf(x, y) < 0.01f) return false;
-
-    const float terminal_heading = double_yaw.feedback.heading +
-        double_yaw.estimated_angle;
-    *heading = WrapAngle(terminal_heading + atan2f(y, x));
-    return true;
+    return double_yaw.rc_online &&
+        switch_is_mid(double_yaw.rc.rc.s[RC_SW_LEFT]) &&
+        double_yaw.rc.mouse.press_r != 0U;
 }
 #endif
 
@@ -412,21 +412,64 @@ static void UpdateRemoteNavigation(void)
 #if PC_LINK_ENABLE
 static void PublishPcPose(void)
 {
-    if (!double_yaw.feedback.seen) return;
-    PcState state = {
-        .roll = GetImuAngle(AX_ROLL),
-        .pitch = GetImuAngle(AX_PITCH),
-        .yaw = WrapAngle(double_yaw.feedback.heading + double_yaw.estimated_angle),
+    const fp32 *quaternion = get_INS_quat_point();
+    if (quaternion == NULL) return;
+    SpGimbalState state = {
+        .mode = VisionAuthorized() ? SP_VISION_AIM : SP_VISION_IDLE,
+        .yaw = double_yaw.feedback.seen ?
+            WrapAngle(double_yaw.feedback.heading + double_yaw.estimated_angle) :
+            GetImuAngle(AX_YAW),
+        .yaw_vel = GetImuVelocity(AX_YAW),
+        /* sp_vision约定低头为正；本工程IMU Pitch抬头为正。 */
+        .pitch = -GetImuAngle(AX_PITCH),
+        .pitch_vel = -GetImuVelocity(AX_PITCH),
+        .bullet_speed = 24.0f,
     };
-    if (double_yaw.pc.target_valid) {
-        state.aim_x = double_yaw.pc.target.x;
-        state.aim_y = double_yaw.pc.target.y;
-        state.aim_z = double_yaw.pc.target.z;
-    }
+    memcpy(state.q, quaternion, sizeof(state.q));
     BoardRefereeState_t referee;
-    if (BoardLinkGetRefereeState(&referee) && referee.team_color <= 1U)
-        state.detect_color = 1U - referee.team_color;
+    if (BoardLinkGetRefereeState(&referee) &&
+        isfinite(referee.bullet_speed_m_s) && referee.bullet_speed_m_s > 0.0f)
+        state.bullet_speed = referee.bullet_speed_m_s;
     PcUsbSetState(&state);
+}
+
+static bool ApplyVisionCommand(void)
+{
+    if (!VisionAuthorized() || !double_yaw.pc.command_valid ||
+        !double_yaw.feedback.seen) return false;
+    const SpVisionCommand *command = &double_yaw.pc.command;
+    if (command->mode == SP_VISION_AIM || command->mode == SP_VISION_AIM_FIRE) {
+        AllocateTargets(command->yaw);
+        double_yaw.speed_feedforward = command->yaw_vel -
+            double_yaw.feedback.platform_rate;
+        const float current_world_pitch = -GetImuAngle(AX_PITCH);
+        const float current_joint = LingzuPitchJointPosition();
+        double_yaw.pitch_target_joint = Clamp(
+            current_joint - (command->pitch - current_world_pitch),
+            GIMBAL_LOWER_LIMIT_PITCH, GIMBAL_UPPER_LIMIT_PITCH);
+        double_yaw.search_latched = false;
+    } else if (command->mode == SP_VISION_SEARCH) {
+        const bool changed = !double_yaw.search_latched ||
+            double_yaw.last_visual_mode != SP_VISION_SEARCH ||
+            fabsf(WrapAngle(command->big_yaw_yaw -
+                            double_yaw.last_search_relative)) > 0.0087266463f;
+        if (changed) {
+            double_yaw.big_target = WrapAngle(
+                double_yaw.feedback.heading + command->big_yaw_yaw);
+            double_yaw.last_search_relative = command->big_yaw_yaw;
+            double_yaw.search_latched = true;
+        }
+        /* 搜寻帧的相对角只锁存一次；小Yaw保持当前方向，禁止重复累加。 */
+        double_yaw.small_target = double_yaw.estimated_angle;
+        double_yaw.speed_feedforward = 0.0f;
+        double_yaw.waiting_for_range = false;
+        double_yaw.pitch_target_joint = Clamp(-command->big_yaw_pitch,
+            GIMBAL_LOWER_LIMIT_PITCH, GIMBAL_UPPER_LIMIT_PITCH);
+    } else {
+        return false;
+    }
+    double_yaw.last_visual_mode = command->mode;
+    return true;
 }
 #endif
 
@@ -573,10 +616,7 @@ void GimbalReference(void)
     }
 
 #if PC_LINK_ENABLE
-    float target_heading;
-    if (TargetHeadingFromPc(&target_heading)) {
-        /* 4. 偏移轴运动学；5. 大小Yaw目标分配。 */
-        AllocateTargets(target_heading);
+    if (ApplyVisionCommand()) {
         double_yaw.was_auto_target = true;
     } else
 #endif
@@ -587,6 +627,9 @@ void GimbalReference(void)
                 double_yaw.feedback.heading + double_yaw.estimated_angle);
             double_yaw.was_auto_target = false;
         }
+        double_yaw.search_latched = false;
+        double_yaw.last_visual_mode = SP_VISION_IDLE;
+        double_yaw.pitch_target_joint = 0.0f;
 #endif
         /* Positive horizontal input commands clockwise (negative yaw). */
         const bool keyboard = switch_is_up(double_yaw.rc.rc.s[RC_SW_LEFT]);
@@ -678,6 +721,11 @@ void GimbalSendCmd(void)
     /* 发射机构独立运行：上电自动使能 Pitch，按标定编码器零位回零并保持。
      * 不等待遥控器、下板或小Yaw回零；电机自身反馈和故障保护仍由原状态机裁决。 */
     LingzuPitchSetLinkOnline(true);
+#if PC_LINK_ENABLE
+    LingzuPitchSetJointTarget(double_yaw.pitch_target_joint);
+#else
+    LingzuPitchSetJointTarget(0.0f);
+#endif
     LingzuPitchStep(true, true, 0);
 
     /* 只发布控制快照；0x550/0x551编码、序号和实际CAN发送由通信任务负责。 */
