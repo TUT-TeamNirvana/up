@@ -132,10 +132,6 @@ add_executable(StandardRobotpp_master
         application/gimbal/gimbal.c
         application/gimbal/gimbal_task.c
         application/gimbal/gimbal_task.h
-        application/gimbal/gimbal_virtual.c
-        application/gimbal/gimbal_virtual.h
-        application/gimbal/gimbal_yaw_pitch_direct.c
-        application/gimbal/gimbal_yaw_pitch_direct.h
         application/gimbal/double_yaw_control.c
         application/gimbal/double_yaw_control.h
         application/IMU/IMU.h

@@ -13,29 +13,30 @@
 #define INCLUDED_ROBOT_PARAM_H
 #include "robot_typedef.h"
 
-#define CHASSIS_TYPE CHASSIS_NONE                       // 本工程不控制底盘
+#define CHASSIS_TYPE CHASSIS_NONE  // 本工程不控制底盘
 #define GIMBAL_YAW_DOUBLE_ENABLE 0
 /* 裁判系统串口只接在下板（底盘）；上板不占用 USART6，热量/弹速走板间帧 index=2。 */
 #define REFEREE_COMM_ENABLE 0
 #define REFEREE_POWER_LIMIT_ENABLE 0
-#define GIMBAL_TYPE GIMBAL_DOUBLE_YAW                    // 上板小Yaw+下板大Yaw联动
-#define SHOOT_TYPE SHOOT_FRIC_TRIGGER                    // 双摩擦轮 + 拨弹盘
-#define CONTROL_TYPE GIMBAL_ONLY                         // 仅控制云台侧设备
+#define GIMBAL_TYPE GIMBAL_DOUBLE_YAW  // 上板小Yaw+下板大Yaw联动
+#define SHOOT_TYPE SHOOT_FRIC_TRIGGER  // 双摩擦轮 + 拨弹盘
+#define CONTROL_TYPE GIMBAL_ONLY       // 仅控制云台侧设备
 #ifndef PC_LINK_ENABLE
-#define PC_LINK_ENABLE 0                                 // 暂停RK3588 MiniPC视觉链路，云台使用遥控器控制
+#define PC_LINK_ENABLE 0  // 暂停RK3588 MiniPC视觉链路，云台使用遥控器控制
 #endif
-#define VISION_REMOTE_INTERLOCK_ENABLE 1                 // 恢复遥控器在线、拨杆和鼠标安全互锁
-#define PITCH_OFFLINE_PROTECTION_ENABLE 1                // Pitch运行后反馈超时触发停机并自动重新使能
+#define VISION_REMOTE_INTERLOCK_ENABLE 1   // 恢复遥控器在线、拨杆和鼠标安全互锁
+#define PITCH_OFFLINE_PROTECTION_ENABLE 1  // Pitch运行后反馈超时触发停机并自动重新使能
 #ifndef PC_AIM_ENABLE
-#define PC_AIM_ENABLE 0                                  // 双Yaw直接使用目标XYZ平面解算
+#define PC_AIM_ENABLE 0  // 双Yaw直接使用目标XYZ平面解算
 #endif
 #define MECHANICAL_ARM_TYPE MECHANICAL_ARM_NONE  //选择机械臂类型
-#define __GYRO_BIAS_YAW 0.0f                     // 开机imu_calibrate_gyro()已校准零飘，此处不再叠加固定偏置
+#define __GYRO_BIAS_YAW 0.0f  // 开机imu_calibrate_gyro()已校准零飘，此处不再叠加固定偏置
 
 /*-------------------- Chassis --------------------*/
 //physical parameters ---------------------
-#define WHEEL_RADIUS (0.073f)            //(m)轮子半径
-#define WHEEL_CENTER_DISTANCE (0.22f)  // Effective rotational lever arm (m); calibrate chassis geometry
+#define WHEEL_RADIUS (0.073f)  //(m)轮子半径
+#define WHEEL_CENTER_DISTANCE \
+    (0.22f)  // Effective rotational lever arm (m); calibrate chassis geometry
 
 //motor parameters ---------------------
 //底盘电流发送参数
@@ -53,10 +54,10 @@
 #define SUP_CAP_TX_FAILURE_LIMIT 3U
 
 //电机ID ---------------------
-#define WHEEL_1_ID (1) // front-left
-#define WHEEL_2_ID (2) // front-right
-#define WHEEL_3_ID (3) // rear-right
-#define WHEEL_4_ID (4) // rear-left
+#define WHEEL_1_ID (1)  // front-left
+#define WHEEL_2_ID (2)  // front-right
+#define WHEEL_3_ID (3)  // rear-right
+#define WHEEL_4_ID (4)  // rear-left
 
 //电机CAN ---------------------
 #define WHEEL_1_CAN (1)
@@ -73,10 +74,10 @@
 /* 电机安装方向：模型以绕车心逆时针切向为正。
  * 根据实车前后/平移/转向均反向的反馈，四轮原始正转对应顺时针切向，统一设为-1。
  * 该符号用于轮速目标和模式切换反解；PID反馈仍保留原始转子方向，不额外取反。 */
-#define WHEEL_1_DIRECTION (-1) // 左前 ID1
-#define WHEEL_2_DIRECTION (-1) // 右前 ID2
-#define WHEEL_3_DIRECTION (-1) // 右后 ID3
-#define WHEEL_4_DIRECTION (-1) // 左后 ID4
+#define WHEEL_1_DIRECTION (-1)  // 左前 ID1
+#define WHEEL_2_DIRECTION (-1)  // 右前 ID2
+#define WHEEL_3_DIRECTION (-1)  // 右后 ID3
+#define WHEEL_4_DIRECTION (-1)  // 左后 ID4
 
 //电机减速比
 #define WHEEL_1_RATIO (19)
@@ -104,23 +105,23 @@
  * 2026-11-25：底盘整定反馈"P过大、震荡"，235→170（约-28%），ID2 再低一档。
  * 若仍震荡按 170→140→120 继续降；若出现跟不动/软塌再回升，一次只动一档。
  * 注意：上板 CHASSIS_TYPE == CHASSIS_NONE，这一段当前不参与编译。 */
-#define KP_OMNI_VEL_ID1 (170.0f) // 左前
+#define KP_OMNI_VEL_ID1 (170.0f)  // 左前
 #define KI_OMNI_VEL_ID1 CHASSIS_PID_KI(0.02f)
 #define KD_OMNI_VEL_ID1 CHASSIS_PID_KD(0.1f)
-#define KP_OMNI_VEL_ID2 (150.0f) // 右前：172638日志回中抖动较明显，比其余三轮再低一档
+#define KP_OMNI_VEL_ID2 (150.0f)  // 右前：172638日志回中抖动较明显，比其余三轮再低一档
 #define KI_OMNI_VEL_ID2 CHASSIS_PID_KI(0.02f)
 #define KD_OMNI_VEL_ID2 CHASSIS_PID_KD(0.1f)
-#define KP_OMNI_VEL_ID3 (170.0f) // 右后
+#define KP_OMNI_VEL_ID3 (170.0f)  // 右后
 #define KI_OMNI_VEL_ID3 CHASSIS_PID_KI(0.02f)
 #define KD_OMNI_VEL_ID3 CHASSIS_PID_KD(0.1f)
-#define KP_OMNI_VEL_ID4 (170.0f) // 左后
+#define KP_OMNI_VEL_ID4 (170.0f)  // 左后
 #define KI_OMNI_VEL_ID4 CHASSIS_PID_KI(0.02f)
 #define KD_OMNI_VEL_ID4 CHASSIS_PID_KD(0.1f)
 #define MAX_IOUT_OMNI_VEL (1000.0f)
 #define MAX_OUT_OMNI_VEL (16000.0f)
 /* 轮速微分低通 RC。当前底盘未启用 PID_DERIVATIVE_FILTER，本值不生效；
  * 保留它是为了以后要压 M3508 的 1rpm 量化台阶时能直接打开开关。 */
-#define CHASSIS_WHEEL_D_LPF_RC (0.010f) // s
+#define CHASSIS_WHEEL_D_LPF_RC (0.010f)  // s
 /* 四轮PID直接使用原始转子速度；卡尔曼仅用于整车Vx/Vy反馈。
  * 两个独立1维随机游走模型，每2ms更新，Q/R/P单位为(m/s)^2。
  * 初始值待落地日志标定；不能沿用原电机(rad/s)^2的Q/R。
@@ -134,10 +135,10 @@
 /* 下载版Vx/Vy外环：10ms PI，轮速内环2ms；反馈为轮速反算，非独立地面测速。 */
 #define CHASSIS_BODY_VEL_ENABLE 1
 #define KP_CHASSIS_BODY_VEL (0.40f)
-#define KI_CHASSIS_BODY_VEL CHASSIS_PID_KI(0.002f) // 每10ms更新一次积分，换算成每秒
-#define MAX_IOUT_CHASSIS_BODY_VEL (0.15f) // m/s
-#define MAX_OUT_CHASSIS_BODY_VEL (0.30f) // 每轴修正m/s
-#define CHASSIS_BODY_MAX_SPEED (2.4f) // 修正后合速度上限，独立于2.0m/s遥控目标
+#define KI_CHASSIS_BODY_VEL CHASSIS_PID_KI(0.002f)  // 每10ms更新一次积分，换算成每秒
+#define MAX_IOUT_CHASSIS_BODY_VEL (0.15f)           // m/s
+#define MAX_OUT_CHASSIS_BODY_VEL (0.30f)            // 每轴修正m/s
+#define CHASSIS_BODY_MAX_SPEED (2.4f)               // 修正后合速度上限，独立于2.0m/s遥控目标
 #define CHASSIS_BODY_VEL_PERIOD_MS 10U
 #define CHASSIS_BODY_VEL_SETPOINT_DEADZONE (0.02f)
 /* 整车旋转角速度外环：IMU Z反馈，10ms PI，输出追加到原Wz给定。
@@ -145,18 +146,18 @@
  * enable=0恢复直接Wz；若关闭，也需关闭下方航向环。 */
 #define CHASSIS_YAW_RATE_ENABLE 1
 #define KP_CHASSIS_YAW_RATE (0.20f)
-#define KI_CHASSIS_YAW_RATE CHASSIS_PID_KI(0.004f) // 首轮恒速仍快约2~3%，小幅加快积分纠偏，待复测
+#define KI_CHASSIS_YAW_RATE CHASSIS_PID_KI(0.004f)  // 首轮恒速仍快约2~3%，小幅加快积分纠偏，待复测
 #define KD_CHASSIS_YAW_RATE CHASSIS_PID_KD(0.0f)
-#define MAX_IOUT_CHASSIS_YAW_RATE (0.25f) // rad/s
-#define MAX_OUT_CHASSIS_YAW_RATE (0.60f) // rad/s，纠偏量
-#define CHASSIS_YAW_COMMAND_MAX (5.0f) // rad/s，追加纠偏后的硬上限，不改变遥控±4
+#define MAX_IOUT_CHASSIS_YAW_RATE (0.25f)  // rad/s
+#define MAX_OUT_CHASSIS_YAW_RATE (0.60f)   // rad/s，纠偏量
+#define CHASSIS_YAW_COMMAND_MAX (5.0f)     // rad/s，追加纠偏后的硬上限，不改变遥控±4
 /* 小陀螺：左拨杆上档 +1.5 rad/s（逆时针），下档 -1.5 rad/s，中位不转。
  * 上限由大Yaw反向能力决定（BIG_YAW_MAX_WORLD_RATE_RAD_S=2.0，输出轴约3 rad/s），
  * 超过 2.0 云台就跟不上、瞄准会明显滞后。 */
 #define CHASSIS_SPIN_WZ (1.5f)
-#define CHASSIS_SPIN_MAX_SPEED (1.5f) // 小陀螺车体系平移目标合速度，m/s
+#define CHASSIS_SPIN_MAX_SPEED (1.5f)  // 小陀螺车体系平移目标合速度，m/s
 #define CHASSIS_SPIN_COMMAND_MAX (CHASSIS_SPIN_WZ + MAX_OUT_CHASSIS_YAW_RATE)
-#define CHASSIS_SPIN_EXIT_RATE (0.15f) // 退出旋转后降至此角速度以内才捕获新航向
+#define CHASSIS_SPIN_EXIT_RATE (0.15f)  // 退出旋转后降至此角速度以内才捕获新航向
 #define CHASSIS_YAW_RATE_PERIOD_MS 10U
 /* 松杆捕获当前朝向并保持；有旋转输入时立即让位给遥控角速度。
  * 外环20ms，输入角度误差rad、输出目标角速度rad/s；先只用P。 */
@@ -165,10 +166,10 @@
 #define KI_CHASSIS_HEADING CHASSIS_PID_KI(0.0f)
 #define KD_CHASSIS_HEADING CHASSIS_PID_KD(0.0f)
 #define MAX_IOUT_CHASSIS_HEADING (0.0f)
-#define CHASSIS_HEADING_MAX_RATE (1.0f) // 航向恢复速度上限rad/s，非遥控转速上限
-#define CHASSIS_HEADING_DEADBAND_RAD (0.0087266463f) // 0.5度，容许微小偏差
+#define CHASSIS_HEADING_MAX_RATE (1.0f)               // 航向恢复速度上限rad/s，非遥控转速上限
+#define CHASSIS_HEADING_DEADBAND_RAD (0.0087266463f)  // 0.5度，容许微小偏差
 #define CHASSIS_HEADING_PERIOD_MS 20U
-#define CHASSIS_TELEMETRY_PERIOD_MS 20U // 50Hz，控制周期2ms
+#define CHASSIS_TELEMETRY_PERIOD_MS 20U  // 50Hz，控制周期2ms
 
 //云台跟随角度环PID参数
 #define KP_CHASSIS_FOLLOW_GIMBAL (9.0f)
@@ -182,9 +183,9 @@
  * 按小Yaw坐标系旋转到底盘坐标系后，通过CAN2下发。 */
 #define CHASSIS_RC_DEADLINE (30.0f)
 #define CHASSIS_RC_MAX_RANGE (660.0f)
-#define CHASSIS_RC_MAX_SPEED (2.0f)      // m/s，保留原轮径/减速比，需实测校核
-#define CHASSIS_RC_MAX_VELOCITY (4.0f)   // rad/s，普通模式
-#define CHASSIS_IMU_YAW_SIGN 1 // IMU映射至底盘系：逆时针角速度为正，首测必须核对
+#define CHASSIS_RC_MAX_SPEED (2.0f)     // m/s，保留原轮径/减速比，需实测校核
+#define CHASSIS_RC_MAX_VELOCITY (4.0f)  // rad/s，普通模式
+#define CHASSIS_IMU_YAW_SIGN 1          // IMU映射至底盘系：逆时针角速度为正，首测必须核对
 #define CHASSIS_CONTROL_PERIOD_MS 2U
 #define CHASSIS_CONTROL_MAX_GAP_MS 10U
 #define CHASSIS_MODE_SWITCH_INDEX 0U
@@ -250,8 +251,8 @@
 #define GIMBAL_LOWER_LIMIT_PITCH (-0.425f)
 
 //电机角度中值设置
-#define GIMBAL_DIRECT_PITCH_MID (0.05505f) //Pitch机械行程中点；安全范围约[-0.370, 0.480] rad
-#define GIMBAL_DIRECT_YAW_MID  (-1.0410f)    //云台初始化正对齐的时候使用的yaw轴正中心量
+#define GIMBAL_DIRECT_PITCH_MID (0.05505f)  //Pitch机械行程中点；安全范围约[-0.370, 0.480] rad
+#define GIMBAL_DIRECT_YAW_MID (-1.0410f)    //云台初始化正对齐的时候使用的yaw轴正中心量
 
 //PID parameters ---------------------
 //YAW ANGLE
@@ -269,73 +270,76 @@
 
 /*-------------------- Double yaw --------------------*/
 /* 上板GM6020小Yaw参数；大Yaw由CAN2对板控制。 */
-#define DOUBLE_YAW_SMALL_CAN             1U
-#define DOUBLE_YAW_SMALL_ID              4U
-#define DOUBLE_YAW_SMALL_DIRECTION       1
-#define DOUBLE_YAW_SMALL_MID_ECD         7661U
-#define DOUBLE_YAW_SMALL_LIMIT_RAD       1.22173048f  // +/-70 deg
-#define DOUBLE_YAW_CONTROL_PERIOD_MS     10U
-#define DOUBLE_YAW_CONTROL_MAX_GAP_MS    30U
-#define DOUBLE_YAW_STARTUP_MS            700U
+#define DOUBLE_YAW_SMALL_CAN 1U
+#define DOUBLE_YAW_SMALL_ID 4U
+#define DOUBLE_YAW_SMALL_DIRECTION 1
+#define DOUBLE_YAW_SMALL_MID_ECD 7661U
+#define DOUBLE_YAW_SMALL_LIMIT_RAD 1.22173048f  // +/-70 deg
+#define DOUBLE_YAW_CONTROL_PERIOD_MS 10U
+#define DOUBLE_YAW_CONTROL_MAX_GAP_MS 30U
+#define DOUBLE_YAW_STARTUP_MS 700U
 /* 双板运行：等待下板状态和大Yaw就绪，掉线时暂停、恢复后自动继续。 */
-#define DOUBLE_YAW_REQUIRE_PEER          1
-#define DOUBLE_YAW_BOARD_CAN             2U
+#define DOUBLE_YAW_REQUIRE_PEER 1
+#define DOUBLE_YAW_BOARD_CAN 2U
 /* 与 dual_yaw_can.h 的有效期保持一致；发送失败重试和恢复不依赖延长超时。 */
-#define DOUBLE_YAW_BOARD_TIMEOUT_MS      250U
-#define DOUBLE_YAW_BOARD_SEND_PERIOD_MS  10U
-#define DOUBLE_YAW_RC_SEND_PERIOD_MS     16U
-#define DOUBLE_YAW_RC_CHANNEL            0U
-#define DOUBLE_YAW_RC_DEADBAND           30.0f
-#define DOUBLE_YAW_RC_MAX                660.0f
-#define DOUBLE_YAW_RC_MAX_RATE           6.5f
-#define DOUBLE_YAW_RC_MAX_LEAD_RAD       3.0f
-#define DOUBLE_YAW_REFERENCE_SLEW        9.1f
-#define DOUBLE_YAW_SPEED_MAX             7.8f
-#define DOUBLE_YAW_ANGLE_KP              6.0f
-#define DOUBLE_YAW_ANGLE_KI              0.0f
-#define DOUBLE_YAW_ANGLE_KD              0.0f
-#define DOUBLE_YAW_ANGLE_IOUT_MAX        0.55f
-#define DOUBLE_YAW_SPEED_KP              3700.0f
-#define DOUBLE_YAW_SPEED_KI              3.0f
-#define DOUBLE_YAW_SPEED_KD              0.0f
-#define DOUBLE_YAW_VOLTAGE_MAX           26000.0f
-#define DOUBLE_YAW_SPEED_IOUT_MAX        2200.0f
-#define DOUBLE_YAW_HOME_MAX_RATE         1.95f
-#define DOUBLE_YAW_HOME_KP               6.0f
-#define DOUBLE_YAW_HOME_TOLERANCE_RAD    0.052359878f
-#define DOUBLE_YAW_HOME_STOP_SPEED       0.50f
-#define DOUBLE_YAW_HOME_SETTLE_MS        50U
-#define DOUBLE_YAW_HOME_TIMEOUT_MS       10000U
-#define DOUBLE_YAW_IMU_YAW_SIGN          1.0f
+#define DOUBLE_YAW_BOARD_TIMEOUT_MS 250U
+#define DOUBLE_YAW_BOARD_SEND_PERIOD_MS 10U
+#define DOUBLE_YAW_RC_SEND_PERIOD_MS 16U
+#define DOUBLE_YAW_RC_CHANNEL 0U
+#define DOUBLE_YAW_RC_DEADBAND 30.0f
+#define DOUBLE_YAW_RC_MAX 660.0f
+#define DOUBLE_YAW_RC_MAX_RATE 6.5f
+#define DOUBLE_YAW_RC_MAX_LEAD_RAD 3.0f
+/* 右摇杆纵向以速度方式累加 Pitch 关节目标；满量程约 0.65 rad/s。 */
+#define DOUBLE_YAW_PITCH_RC_CHANNEL RC_CH_RIGHT_VERTICAL
+#define DOUBLE_YAW_PITCH_RC_MAX_RATE 0.65f
+#define DOUBLE_YAW_REFERENCE_SLEW 9.1f
+#define DOUBLE_YAW_SPEED_MAX 7.8f
+#define DOUBLE_YAW_ANGLE_KP 6.0f
+#define DOUBLE_YAW_ANGLE_KI 0.0f
+#define DOUBLE_YAW_ANGLE_KD 0.0f
+#define DOUBLE_YAW_ANGLE_IOUT_MAX 0.55f
+#define DOUBLE_YAW_SPEED_KP 3700.0f
+#define DOUBLE_YAW_SPEED_KI 3.0f
+#define DOUBLE_YAW_SPEED_KD 0.0f
+#define DOUBLE_YAW_VOLTAGE_MAX 26000.0f
+#define DOUBLE_YAW_SPEED_IOUT_MAX 2200.0f
+#define DOUBLE_YAW_HOME_MAX_RATE 1.95f
+#define DOUBLE_YAW_HOME_KP 6.0f
+#define DOUBLE_YAW_HOME_TOLERANCE_RAD 0.052359878f
+#define DOUBLE_YAW_HOME_STOP_SPEED 0.50f
+#define DOUBLE_YAW_HOME_SETTLE_MS 50U
+#define DOUBLE_YAW_HOME_TIMEOUT_MS 10000U
+#define DOUBLE_YAW_IMU_YAW_SIGN 1.0f
 /* 实机标定：MiniPC主自瞄Yaw误差与小Yaw机械闭环同向；仅作用于mode 1/2。 */
-#define DOUBLE_YAW_VISION_YAW_SIGN       (1.0f)
-#define DOUBLE_YAW_GYRO_VARIANCE         0.00001f
-#define DOUBLE_YAW_BIAS_VARIANCE         0.000001f
-#define DOUBLE_YAW_ENCODER_VARIANCE      0.000004f
+#define DOUBLE_YAW_VISION_YAW_SIGN (1.0f)
+#define DOUBLE_YAW_GYRO_VARIANCE 0.00001f
+#define DOUBLE_YAW_BIAS_VARIANCE 0.000001f
+#define DOUBLE_YAW_ENCODER_VARIANCE 0.000004f
 /* 左摇杆速度在小Yaw坐标系表达：前为+X、左为+Y。 */
-#define DOUBLE_YAW_CHASSIS_RC_MAX_SPEED  CHASSIS_RC_MAX_SPEED
-#define DOUBLE_YAW_CHASSIS_FOLLOW_KP     KP_CHASSIS_FOLLOW_GIMBAL
+#define DOUBLE_YAW_CHASSIS_RC_MAX_SPEED CHASSIS_RC_MAX_SPEED
+#define DOUBLE_YAW_CHASSIS_FOLLOW_KP KP_CHASSIS_FOLLOW_GIMBAL
 #define DOUBLE_YAW_CHASSIS_FOLLOW_MAX_RATE CHASSIS_RC_MAX_VELOCITY
 /* 小Yaw轴到MiniPC目标坐标原点的平面偏移，表达在MiniPC目标坐标系。
  * 正X向前、正Y向左；实车测量后替换，0表示两原点重合。 */
-#define DOUBLE_YAW_PC_OFFSET_X_M         0.0f
-#define DOUBLE_YAW_PC_OFFSET_Y_M         0.0f
+#define DOUBLE_YAW_PC_OFFSET_X_M 0.0f
+#define DOUBLE_YAW_PC_OFFSET_Y_M 0.0f
 
 /* Pitch：私有协议通信类型 0x01 五参数运控闭环。 */
-#define GIMBAL_PITCH_MOTION_POS_REF   (0.08726646f) // rad，5 deg
-#define GIMBAL_PITCH_MOTION_VEL_REF   (0.0f)        // rad/s
-#define GIMBAL_PITCH_MOTION_KP        (25.0f)
-#define GIMBAL_PITCH_MOTION_KD        (3.0f)
-#define GIMBAL_PITCH_MOTION_TORQUE_FF (0.0f)        // N·m
+#define GIMBAL_PITCH_MOTION_POS_REF (0.08726646f)  // rad，5 deg
+#define GIMBAL_PITCH_MOTION_VEL_REF (0.0f)         // rad/s
+#define GIMBAL_PITCH_MOTION_KP (25.0f)
+#define GIMBAL_PITCH_MOTION_KD (3.0f)
+#define GIMBAL_PITCH_MOTION_TORQUE_FF (3.0f)  // N·m
 
 /*-------------------- Shoot --------------------*/
 //physical parameters ---------------------
-#define FRIC_RADIUS 0.03f              // (m)摩擦轮半径
+#define FRIC_RADIUS 0.03f  // (m)摩擦轮半径
 #define SHOOT_PI 3.14159265358979f
-#define BULLET_NUM 8                   // 定义拨弹盘容纳弹丸个数
-#define GUN_NUM 1                      // 定义枪管个数（一个枪管2个摩擦轮）
-#define TRIGGER_REDUCTION_RATIO 1.0f   // M2006 输出轴到拨弹盘的外部传动比
-#define TRIGGER_MOTOR_REDUCTION_RATIO 36.0f // M2006 内置减速比
+#define BULLET_NUM 8                         // 定义拨弹盘容纳弹丸个数
+#define GUN_NUM 1                            // 定义枪管个数（一个枪管2个摩擦轮）
+#define TRIGGER_REDUCTION_RATIO 1.0f         // M2006 输出轴到拨弹盘的外部传动比
+#define TRIGGER_MOTOR_REDUCTION_RATIO 36.0f  // M2006 内置减速比
 
 /*MOTOR paramters --------------------*/
 
@@ -356,30 +360,32 @@
 //电机std_id
 #define STD_ID 0x200
 //单环拨弹速度
-#define TRIGGER_SPEED               (800.0f)
-#define SHOOT_DEFAULT_FREQUENCY     (TRIGGER_SPEED * BULLET_NUM * TRIGGER_REDUCTION_RATIO / (2.0f * SHOOT_PI * TRIGGER_MOTOR_REDUCTION_RATIO))
+#define TRIGGER_SPEED (800.0f)
+#define SHOOT_DEFAULT_FREQUENCY                             \
+    (TRIGGER_SPEED * BULLET_NUM * TRIGGER_REDUCTION_RATIO / \
+     (2.0f * SHOOT_PI * TRIGGER_MOTOR_REDUCTION_RATIO))
 //摩擦轮速度
-#define FRIC_R_SPEED                  (100.0f)
-#define FRIC_L_SPEED                  (-100.0f)
-#define FRIC_SPEED_LIMIT            (200.0f)
+#define FRIC_R_SPEED (100.0f)
+#define FRIC_L_SPEED (-100.0f)
+#define FRIC_SPEED_LIMIT (200.0f)
 
 /*ECD parameters------------*/
 //电机反馈码盘值范围
-#define HALF_ECD_RANGE              4096
-#define ECD_RANGE                   8191
+#define HALF_ECD_RANGE 4096
+#define ECD_RANGE 8191
 
 //电机rpm 变化成 旋转速度的比例
-#define MOTOR_RPM_TO_SPEED          0.00290888208665721596153948461415f
-#define MOTOR_ECD_TO_ANGLE          0.000021305288720633905968306772076277f
-#define FULL_COUNT                  18
+#define MOTOR_RPM_TO_SPEED 0.00290888208665721596153948461415f
+#define MOTOR_ECD_TO_ANGLE 0.000021305288720633905968306772076277f
+#define FULL_COUNT 18
 
 /*BLOCK&REVERSE parameters------------*/
 
 //初版   看门狗防堵转
-#define BLOCK_TRIGGER_SPEED         5.0f
-#define BLOCK_TIME                  1000
-#define REVERSE_TIME                1250
-#define REVERSE_SPEED               (-20.0f) 
+#define BLOCK_TRIGGER_SPEED 5.0f
+#define BLOCK_TIME 1000
+#define REVERSE_TIME 1250
+#define REVERSE_SPEED (-20.0f)
 
 /*MIT parameters ---------------------*/
 
@@ -411,6 +417,6 @@
 #define FRIC_PID_MAX_OUT (16000.0f)
 #define FRIC_PID_MAX_IOUT (1100.0f)
 
-#define SHOOT_HEAT_REMAIN_VALUE     70
+#define SHOOT_HEAT_REMAIN_VALUE 70
 
 #endif /* INCLUDED_ROBOT_PARAM_H */

@@ -22,7 +22,6 @@
 #include "attribute_typedef.h"
 #include "cmsis_os.h"
 #include "double_yaw_control.h"
-#include "gimbal_yaw_pitch_direct.h"
 #include "robot_param.h"
 #include "usb_debug.h"
 

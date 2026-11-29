@@ -137,11 +137,11 @@ typedef struct {
     float big_target;
     bool command_valid;
     BoardNavigation_t navigation;
+    float pitch_target_joint;
 #if PC_LINK_ENABLE
     uint8_t last_visual_mode;
     float last_search_relative;
     bool search_latched;
-    float pitch_target_joint;
 #endif
 } DoubleYawControl_t;
 
@@ -152,6 +152,9 @@ static void AllocateTargets(float target_heading);
 _Static_assert(DOUBLE_YAW_SMALL_ID >= 1U && DOUBLE_YAW_SMALL_ID <= 7U,
                "Double yaw GM6020 ID must be 1..7");
 _Static_assert(DOUBLE_YAW_RC_CHANNEL < 5U, "Invalid double yaw RC channel");
+_Static_assert(DOUBLE_YAW_PITCH_RC_CHANNEL < 5U, "Invalid Pitch RC channel");
+_Static_assert(DOUBLE_YAW_PITCH_RC_MAX_RATE > 0.0f,
+               "Pitch RC maximum rate must be positive");
 _Static_assert(DOUBLE_YAW_REQUIRE_PEER == 0 || DOUBLE_YAW_REQUIRE_PEER == 1,
                "DOUBLE_YAW_REQUIRE_PEER must be 0 or 1");
 
@@ -290,6 +293,15 @@ static void EstimateSmallYaw(float relative_gyro_rate, bool gyro_valid)
 static float ManualAxis(void)
 {
     return RemoteAxis(DOUBLE_YAW_RC_CHANNEL);
+}
+
+static void UpdateManualPitchTarget(void)
+{
+    const float pitch_axis = RemoteAxis(DOUBLE_YAW_PITCH_RC_CHANNEL);
+    double_yaw.pitch_target_joint = Clamp(
+        double_yaw.pitch_target_joint +
+            pitch_axis * DOUBLE_YAW_PITCH_RC_MAX_RATE * double_yaw.dt,
+        GIMBAL_LOWER_LIMIT_PITCH, GIMBAL_UPPER_LIMIT_PITCH);
 }
 
 static void ResetControl(void)
@@ -693,8 +705,9 @@ void GimbalReference(void)
         }
         double_yaw.search_latched = false;
         double_yaw.last_visual_mode = SP_VISION_IDLE;
-        double_yaw.pitch_target_joint = 0.0f;
 #endif
+        /* 右摇杆纵向给 Pitch 速度目标，积分成关节角并在机械安全范围内限幅。 */
+        UpdateManualPitchTarget();
         /* Positive horizontal input commands clockwise (negative yaw). */
         const bool keyboard = switch_is_up(double_yaw.rc.rc.s[RC_SW_LEFT]);
         const float yaw_step = keyboard ?
@@ -785,12 +798,10 @@ void GimbalSendCmd(void)
     /* 发射机构独立运行：上电自动使能 Pitch，按标定编码器零位回零并保持。
      * 不等待遥控器、下板或小Yaw回零；电机自身反馈和故障保护仍由原状态机裁决。 */
     LingzuPitchSetLinkOnline(true);
-#if PC_LINK_ENABLE
     LingzuPitchSetJointTarget(double_yaw.pitch_target_joint);
-#else
-    LingzuPitchSetJointTarget(0.0f);
-#endif
-    LingzuPitchStep(true, true, 0);
+    /* stick 只用于上电握手的中位保护，运动目标由上面的关节目标产生。 */
+    LingzuPitchStep(true, true,
+        double_yaw.rc_online ? double_yaw.rc.rc.ch[DOUBLE_YAW_PITCH_RC_CHANNEL] : 0);
 
     /* 只发布控制快照；0x550/0x551编码、序号和实际CAN发送由通信任务负责。 */
     BoardLinkPublishNavigation(&double_yaw.navigation);   // 底盘系导航速度 → 下板

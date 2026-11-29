@@ -4,7 +4,7 @@
 #include "hardware.h"
 #include "../../application/gimbal/double_yaw_control.c"
 
-static int16_t yaw_stick;
+static int16_t yaw_stick, pitch_stick;
 static uint8_t left_switch = RC_SW_MID, right_switch = RC_SW_MID;
 static uint16_t keys;
 bool RC_ReadSnapshot(RC_ctrl_t *out)
@@ -14,6 +14,7 @@ bool RC_ReadSnapshot(RC_ctrl_t *out)
     out->rc.s[RC_SW_RIGHT] = right_switch;
     out->key.v = keys;
     out->rc.ch[RC_CH_RIGHT_HORIZONTAL] = yaw_stick;
+    out->rc.ch[RC_CH_RIGHT_VERTICAL] = pitch_stick;
     return true;
 }
 void PID_clear(pid_type_def *pid) { memset(pid, 0, sizeof(*pid)); }
@@ -54,6 +55,23 @@ int main(void)
     GimbalReference();
     assert(right_heading < 0.6f && double_yaw.manual_heading > right_heading);
     yaw_stick = 0;
+    pitch_stick = 330;
+    const float pitch_before = double_yaw.pitch_target_joint;
+    GimbalReference();
+    assert(double_yaw.pitch_target_joint > pitch_before);
+    pitch_stick = -330;
+    GimbalReference();
+    assert(fabsf(double_yaw.pitch_target_joint - pitch_before) < 0.0001f);
+    pitch_stick = 20;
+    GimbalReference();
+    assert(fabsf(double_yaw.pitch_target_joint - pitch_before) < 0.0001f);
+    pitch_stick = 660;
+    for (unsigned i = 0; i < 200U; ++i) GimbalReference();
+    assert(double_yaw.pitch_target_joint == GIMBAL_UPPER_LIMIT_PITCH);
+    pitch_stick = -660;
+    for (unsigned i = 0; i < 400U; ++i) GimbalReference();
+    assert(double_yaw.pitch_target_joint == GIMBAL_LOWER_LIMIT_PITCH);
+    pitch_stick = 0;
     double_yaw.manual_heading = -2.0f;
     double_yaw.status.seen = double_yaw.feedback.seen = false;
     GimbalReference();
@@ -67,6 +85,6 @@ int main(void)
     double_yaw.status.seen = false;
     GimbalReference();
     assert(double_yaw.home_state == DOUBLE_YAW_HOME_WAIT);
-    puts("PASS upper yaw: link loss revokes commands; reconnect captures current pose without rehoming");
+    puts("PASS upper gimbal: yaw reconnect and bounded manual Pitch target");
     return 0;
 }
