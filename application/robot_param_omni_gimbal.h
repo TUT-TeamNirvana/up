@@ -293,16 +293,18 @@
 /* 右摇杆纵向累加 Pitch 关节目标，并作为 MIT 目标速度；满杆 2.00 rad/s。 */
 #define DOUBLE_YAW_PITCH_RC_CHANNEL RC_CH_RIGHT_VERTICAL
 #define DOUBLE_YAW_PITCH_RC_MAX_RATE 2.00f
-#define DOUBLE_YAW_REFERENCE_SLEW 9.1f
-#define DOUBLE_YAW_SPEED_MAX 7.8f
-#define DOUBLE_YAW_ANGLE_KP 6.0f
-#define DOUBLE_YAW_ANGLE_KI 0.0f
-#define DOUBLE_YAW_ANGLE_KD 0.0f
-#define DOUBLE_YAW_ANGLE_IOUT_MAX 0.55f
-#define DOUBLE_YAW_SPEED_KP 3700.0f
-#define DOUBLE_YAW_SPEED_KI 3.0f
-#define DOUBLE_YAW_SPEED_KD 0.0f
-#define DOUBLE_YAW_VOLTAGE_MAX 26000.0f
+//yaw pid parameters ---------------------
+#define DOUBLE_YAW_REFERENCE_SLEW 9.1f// 角度环 slew 系数
+#define DOUBLE_YAW_SPEED_MAX 7.8f// 速度环输出上限(最大角速度)
+#define DOUBLE_YAW_ANGLE_KP 50.0f// 角度环 Kp
+#define DOUBLE_YAW_ANGLE_KI 0.0f// 角度环 Ki
+#define DOUBLE_YAW_ANGLE_KD 5.0f// 角度环 Kd
+#define DOUBLE_YAW_ANGLE_IOUT_MAX 0.55f// 角度环积分限幅
+#define DOUBLE_YAW_SPEED_KP 3700.0f// 速度环 Kp
+#define DOUBLE_YAW_SPEED_KI 3.0f// 速度环 Ki
+#define DOUBLE_YAW_SPEED_KD 0.0f// 速度环 Kd
+#define DOUBLE_YAW_VOLTAGE_MAX 26000.0f// 输出电流/电压限幅
+//回零标定
 #define DOUBLE_YAW_SPEED_IOUT_MAX 2200.0f
 #define DOUBLE_YAW_HOME_MAX_RATE 1.95f
 #define DOUBLE_YAW_HOME_KP 6.0f
