@@ -138,6 +138,7 @@ typedef struct {
     bool command_valid;
     BoardNavigation_t navigation;
     float pitch_target_joint;
+    float pitch_velocity_joint;
 #if PC_LINK_ENABLE
     uint8_t last_visual_mode;
     float last_search_relative;
@@ -297,11 +298,16 @@ static float ManualAxis(void)
 
 static void UpdateManualPitchTarget(void)
 {
-    const float pitch_axis = RemoteAxis(DOUBLE_YAW_PITCH_RC_CHANNEL);
+    const float pitch_axis = double_yaw.rc_online ? RemoteAxis(DOUBLE_YAW_PITCH_RC_CHANNEL) : 0.0f;
+    double_yaw.pitch_velocity_joint = pitch_axis * DOUBLE_YAW_PITCH_RC_MAX_RATE;
     double_yaw.pitch_target_joint = Clamp(
         double_yaw.pitch_target_joint +
-            pitch_axis * DOUBLE_YAW_PITCH_RC_MAX_RATE * double_yaw.dt,
+            double_yaw.pitch_velocity_joint * double_yaw.dt,
         GIMBAL_LOWER_LIMIT_PITCH, GIMBAL_UPPER_LIMIT_PITCH);
+    if ((double_yaw.pitch_target_joint >= GIMBAL_UPPER_LIMIT_PITCH && double_yaw.pitch_velocity_joint > 0.0f) ||
+        (double_yaw.pitch_target_joint <= GIMBAL_LOWER_LIMIT_PITCH && double_yaw.pitch_velocity_joint < 0.0f)) {
+        double_yaw.pitch_velocity_joint = 0.0f;
+    }
 }
 
 static void ResetControl(void)
@@ -641,6 +647,8 @@ static void LogDiag(void)
 
 void GimbalReference(void)
 {
+    /* 每周期清除手动速度，自瞄、失联或未就绪时不沿用上一帧摇杆输入。 */
+    double_yaw.pitch_velocity_joint = 0.0f;
     double_yaw.rc_online = RC_ReadSnapshot(&double_yaw.rc);
 #if DOUBLE_YAW_DIAG_LOG
     LogDiag();
@@ -799,7 +807,8 @@ void GimbalSendCmd(void)
      * 不等待遥控器、下板或小Yaw回零；电机自身反馈和故障保护仍由原状态机裁决。 */
     LingzuPitchSetLinkOnline(true);
     LingzuPitchSetJointTarget(double_yaw.pitch_target_joint);
-    /* stick 只用于上电握手的中位保护，运动目标由上面的关节目标产生。 */
+    LingzuPitchSetJointVelocity(double_yaw.pitch_velocity_joint);
+    /* 原始 stick 保留用于上电握手中位保护；运动指令使用关节位置和速度目标。 */
     LingzuPitchStep(true, true,
         double_yaw.rc_online ? double_yaw.rc.rc.ch[DOUBLE_YAW_PITCH_RC_CHANNEL] : 0);
 

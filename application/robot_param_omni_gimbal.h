@@ -290,9 +290,9 @@
 #define DOUBLE_YAW_RC_MAX 660.0f
 #define DOUBLE_YAW_RC_MAX_RATE 6.5f
 #define DOUBLE_YAW_RC_MAX_LEAD_RAD 3.0f
-/* 右摇杆纵向以速度方式累加 Pitch 关节目标；满量程约 0.65 rad/s。 */
+/* 右摇杆纵向累加 Pitch 关节目标，并作为 MIT 目标速度；满杆 2.00 rad/s。 */
 #define DOUBLE_YAW_PITCH_RC_CHANNEL RC_CH_RIGHT_VERTICAL
-#define DOUBLE_YAW_PITCH_RC_MAX_RATE 0.65f
+#define DOUBLE_YAW_PITCH_RC_MAX_RATE 2.00f
 #define DOUBLE_YAW_REFERENCE_SLEW 9.1f
 #define DOUBLE_YAW_SPEED_MAX 7.8f
 #define DOUBLE_YAW_ANGLE_KP 6.0f
@@ -330,7 +330,7 @@
 #define GIMBAL_PITCH_MOTION_VEL_REF (0.0f)         // rad/s
 #define GIMBAL_PITCH_MOTION_KP (25.0f)
 #define GIMBAL_PITCH_MOTION_KD (3.0f)
-#define GIMBAL_PITCH_MOTION_TORQUE_FF (3.0f)  // N·m
+#define GIMBAL_PITCH_MOTION_TORQUE_FF (1.8f)  // N·m
 
 /*-------------------- Shoot --------------------*/
 //physical parameters ---------------------

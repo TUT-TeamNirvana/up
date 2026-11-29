@@ -247,7 +247,7 @@ HAL_StatusTypeDef LingzuSendTarget(Motor_s *p_motor, float kp, float kd)
 #define STARTUP_RETRY_MS 1000U
 #define NEUTRAL_HOLD_MS 300U
 #define STICK_DEADBAND 30
-#define HOME_MAX_SPEED_RAD_S 0.25f
+#define HOME_MAX_SPEED_RAD_S 2.00f
 #define HOME_POSITION_TOLERANCE_RAD 0.02f
 #define HOME_STOPPED_SPEED_RAD_S 0.05f
 #define HOME_SETTLE_MS 150U
@@ -270,6 +270,7 @@ static PitchState state, failed_phase;
 static HAL_StatusTypeDef failed_status;
 static float pitch_position;
 static float pitch_joint_target;
+static float pitch_joint_velocity;
 static bool pitch_position_seen, board_link_online;
 static bool startup_retry_pending, neutral_timing, home_settling, home_reached;
 static uint32_t startup_retry_since, neutral_since, last_stop, last_status;
@@ -321,6 +322,11 @@ void LingzuPitchSetJointTarget(float target_rad)
     if (target_rad > GIMBAL_UPPER_LIMIT_PITCH) target_rad = GIMBAL_UPPER_LIMIT_PITCH;
     if (target_rad < GIMBAL_LOWER_LIMIT_PITCH) target_rad = GIMBAL_LOWER_LIMIT_PITCH;
     pitch_joint_target = target_rad;
+}
+void LingzuPitchSetJointVelocity(float velocity_rad_s)
+{
+    pitch_joint_velocity = isfinite(velocity_rad_s) ?
+        fmaxf(-DOUBLE_YAW_PITCH_RC_MAX_RATE, fminf(DOUBLE_YAW_PITCH_RC_MAX_RATE, velocity_rad_s)) : 0.0f;
 }
 static HAL_StatusTypeDef ZeroOutput(void)
 {
@@ -414,10 +420,18 @@ static void RunMotor(const PitchReply *reply, uint32_t now)
     const float max_step = HOME_MAX_SPEED_RAD_S * (float)elapsed * 0.001f;
     const float delta = target - motor.set.pos;
     const float next = motor.set.pos + fmaxf(-max_step, fminf(max_step, delta));
+    /* MIT 速度采用关节速度前馈，回零完成后才开放，方向与位置换算一致。 */
+    float joint_velocity = home_reached ? pitch_joint_velocity : 0.0f;
+    if ((joint_position >= GIMBAL_UPPER_LIMIT_PITCH && joint_velocity > 0.0f) ||
+        (joint_position <= GIMBAL_LOWER_LIMIT_PITCH && joint_velocity < 0.0f)) {
+        joint_velocity = 0.0f;
+    }
+    const float target_velocity = motor.direction * joint_velocity;
     const HAL_StatusTypeDef status = LingzuControl(&motor, GIMBAL_PITCH_MOTION_TORQUE_FF,
-        next, 0.0f, GIMBAL_PITCH_MOTION_KP, GIMBAL_PITCH_MOTION_KD);
+        next, target_velocity, GIMBAL_PITCH_MOTION_KP, GIMBAL_PITCH_MOTION_KD);
     if (status == HAL_OK) {
         motor.set.pos = next;
+        motor.set.vel = target_velocity;
         last_motion_queued = now;
     } else if (status != HAL_BUSY) Stop(now, "motion command failed");
     else if ((uint32_t)(now - last_motion_queued) >= DOUBLE_YAW_CONTROL_MAX_GAP_MS)
@@ -514,6 +528,7 @@ void LingzuPitchInit(void)
         GIMBAL_DIRECT_PITCH_REDUCTION_RATIO, LINGZU_MODE_MOTION);
     replies = (PitchReply){0};
     pitch_joint_target = 0.0f;
+    pitch_joint_velocity = 0.0f;
     state = failed_phase = WAIT_NEUTRAL;
     failed_status = HAL_OK;
     startup_retry_pending = neutral_timing = false;

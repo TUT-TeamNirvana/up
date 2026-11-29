@@ -6,7 +6,7 @@ static CAN_Regs regs;
 CAN_HandleTypeDef hcan1 = {&regs}, hcan2 = {&regs};
 static uint32_t tick = 1000U;
 static unsigned enable_frames, parameter_reads, clear_frames, motion_frames, gain_frames;
-static float last_position, last_kp, drive_position;
+static float last_position, last_velocity, last_kp, drive_position;
 static uint8_t drive_mode;
 static bool simulate_drive, drive_enabled;
 static HAL_StatusTypeDef tx_result = HAL_OK;
@@ -44,8 +44,10 @@ HAL_StatusTypeDef CAN_SendTxMessage(CanCtrlData_s *p)
     if (type == 1U) {
         motion_frames++;
         const uint16_t pos = ((uint16_t)p->tx_data[0] << 8) | p->tx_data[1];
+        const uint16_t vel = ((uint16_t)p->tx_data[2] << 8) | p->tx_data[3];
         const uint16_t kp = ((uint16_t)p->tx_data[4] << 8) | p->tx_data[5];
         last_position = (float)pos * (2.0f * LINGZU_POSITION_LIMIT / 65535.0f) - LINGZU_POSITION_LIMIT;
+        last_velocity = (float)vel * (100.0f / 65535.0f) - 50.0f;
         last_kp = (float)kp * (500.0f / 65535.0f);
         if (kp != 0U) {
             gain_frames++;
@@ -75,6 +77,23 @@ int main(void)
         assert(fabsf(last_position - before) <= 0.25f * 0.010f + 0.001f);
     }
     assert(fabsf(LingzuPitchJointPosition()) <= 0.025f && last_kp > 0.0f);
+    assert(home_reached);
+    /* Decode the transmitted MIT frame: sign, magnitude, neutral and end stops. */
+    LingzuPitchSetJointVelocity(1.0f);
+    Step();
+    assert(fabsf(last_velocity - GIMBAL_DIRECT_PITCH_DIRECTION * 1.0f) < 0.002f);
+    LingzuPitchSetJointVelocity(-2.0f);
+    Step();
+    assert(fabsf(last_velocity + GIMBAL_DIRECT_PITCH_DIRECTION * 2.0f) < 0.002f);
+    LingzuPitchSetJointVelocity(0.0f);
+    Step();
+    assert(fabsf(last_velocity) < 0.002f);
+    drive_position = GIMBAL_EL05_PITCH_ZERO_RAD + GIMBAL_DIRECT_PITCH_DIRECTION * (GIMBAL_UPPER_LIMIT_PITCH + 0.01f);
+    Feedback();
+    LingzuPitchSetJointVelocity(2.0f);
+    Step();
+    assert(fabsf(last_velocity) < 0.002f);
+    LingzuPitchSetJointVelocity(0.0f);
     simulate_drive = false;
     for (unsigned i = 0; i < 20U; ++i) Step();
     assert(!LingzuPitchOnline() && last_kp == 0.0f && state != RUNNING);

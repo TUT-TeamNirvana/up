@@ -45,6 +45,7 @@ void LingzuPitchSetLinkOnline(bool online);
 bool LingzuPitchOnline(void);
 void LingzuPitchInit(void);
 void LingzuPitchSetJointTarget(float target_rad);
+void LingzuPitchSetJointVelocity(float velocity_rad_s);
 void LingzuPitchStep(bool online, bool control_allowed, int16_t stick);
 float LingzuPitchJointPosition(void);
 float LingzuPitchMotorPosition(void);
